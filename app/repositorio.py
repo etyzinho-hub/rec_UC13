@@ -61,6 +61,7 @@ def criar_evento(nome: str, capacidade: int):
 
 # --- REGRA DE NEGÓCIO CORRIGIDA ---
 def registrar_ingressos(evento_id: int, quantidade: int):
+
     conexao = conectar()
     try:
         with conexao:   # Abre transação: commit se der certo, rollback se der erro
