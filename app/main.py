@@ -11,7 +11,7 @@ def saude():
 
 @app.get("/api/eventos")
 def listar():
-    return repositorio.listar_eventos()
+    return repositorio.listar_eventos() 
 
 @app.get("/api/eventos/{evento_id}")
 def consultar(evento_id: int):
@@ -26,7 +26,20 @@ def cadastrar(dados: EventoEntrada):
     return {"id": evento_id, "nome": dados.nome, "capacidade": dados.capacidade,
             "ingressos_vendidos": 0}
 
-# --- ROTA CORRIGIDA ---
+@app.put("/api/eventos/{evento_id}")
+def atualizar(evento_id: int, dados: EventoEntrada):
+    try:
+        return repositorio.atualizar_evento(evento_id, dados.nome, dados.capacidade)
+    except repositorio.EventoNaoEncontrado:
+        raise HTTPException(status_code=404, detail="Evento não encontrado")
+    except repositorio.CapacidadeInsuficiente as erro:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Capacidade não pode ser menor que os {erro.vendidos} "
+                   f"ingressos já vendidos",
+        )
+
+
 @app.post("/api/eventos/{evento_id}/ingressos", status_code=status.HTTP_201_CREATED)
 def comprar_ingressos(evento_id: int, pedido: PedidoIngressos):
     try:

@@ -24,6 +24,13 @@ class SaldoInsuficiente(Exception):
         super().__init__(f"Saldo insuficiente: apenas {vendidos} ingressos vendidos")
         self.vendidos = vendidos
 
+class CapacidadeInsuficiente(Exception):
+    """Nova capacidade menor que o total de ingressos já vendidos."""
+
+    def __init__(self, vendidos: int):
+        super().__init__(f"Capacidade menor que os {vendidos} ingressos vendidos")
+        self.vendidos = vendidos
+
 # --- CONEXÃO ---
 def conectar():
     conexao = sqlite3.connect(CAMINHO_BANCO)
@@ -139,6 +146,28 @@ def cancelar_ingressos(evento_id: int, quantidade: int):
             raise EventoNaoEncontrado(evento_id)
         if cursor.rowcount == 0:
             raise SaldoInsuficiente(linha["ingressos_vendidos"])
+        return dict(linha)
+    finally:
+        conexao.close()
+
+def atualizar_evento(evento_id: int, nome: str, capacidade: int):
+    conexao = conectar()
+    try:
+        with conexao:
+            cursor = conexao.execute(
+                """UPDATE eventos
+                      SET nome = ?, capacidade = ?
+                    WHERE id = ? AND ingressos_vendidos <= ?""",
+                (nome, capacidade, evento_id, capacidade),
+            )
+            linha = conexao.execute(
+                "SELECT id, nome, capacidade, ingressos_vendidos FROM eventos WHERE id = ?",
+                (evento_id,),
+            ).fetchone()
+        if linha is None:
+            raise EventoNaoEncontrado(evento_id)
+        if cursor.rowcount == 0:
+            raise CapacidadeInsuficiente(linha["ingressos_vendidos"])
         return dict(linha)
     finally:
         conexao.close()
