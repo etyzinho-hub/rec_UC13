@@ -53,7 +53,13 @@ def relatorio_mais_vendidos():
 
 @app.post("/api/eventos/{evento_id}/cancelamentos")
 def cancelar_ingressos(evento_id: int, pedido: PedidoIngressos):
-    resultado = repositorio.cancelar_ingressos(evento_id, pedido.quantidade)
-    if resultado is None:
+    try:
+        return repositorio.cancelar_ingressos(evento_id, pedido.quantidade)
+    except repositorio.EventoNaoEncontrado:
         raise HTTPException(status_code=404, detail="Evento não encontrado")
-    return resultado
+    except repositorio.SaldoInsuficiente as erro:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Saldo insuficiente: solicitados {pedido.quantidade} cancelamentos, "
+                   f"vendidos {erro.vendidos}",
+        )
