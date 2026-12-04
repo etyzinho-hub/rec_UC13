@@ -26,13 +26,19 @@ def cadastrar(dados: EventoEntrada):
     return {"id": evento_id, "nome": dados.nome, "capacidade": dados.capacidade,
             "ingressos_vendidos": 0}
 
+# --- ROTA CORRIGIDA ---
 @app.post("/api/eventos/{evento_id}/ingressos", status_code=status.HTTP_201_CREATED)
 def comprar_ingressos(evento_id: int, pedido: PedidoIngressos):
-    evento = repositorio.buscar_evento(evento_id)
-    if evento is None:
+    try:
+        return repositorio.registrar_ingressos(evento_id, pedido.quantidade)
+    except repositorio.EventoNaoEncontrado:
         raise HTTPException(status_code=404, detail="Evento não encontrado")
-    atualizado = repositorio.registrar_ingressos(evento_id, pedido.quantidade)
-    return atualizado
+    except repositorio.VagasInsuficientes as erro:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Vagas insuficientes: solicitados {pedido.quantidade}, "
+                   f"disponíveis {erro.disponiveis}",
+        )
 
 @app.get("/api/eventos/{evento_id}/disponibilidade")
 def disponibilidade(evento_id: int):
