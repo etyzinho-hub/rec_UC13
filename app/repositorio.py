@@ -59,13 +59,11 @@ def criar_evento(nome: str, capacidade: int):
     finally:
         conexao.close()
 
-# --- REGRA DE NEGÓCIO CORRIGIDA ---
 def registrar_ingressos(evento_id: int, quantidade: int):
 
     conexao = conectar()
     try:
-        with conexao:   # Abre transação: commit se der certo, rollback se der erro
-            # O WHERE impede que a soma ultrapasse a capacidade
+        with conexao:   
             cursor = conexao.execute(
                 """UPDATE eventos
                    SET ingressos_vendidos = ingressos_vendidos + ?
@@ -73,17 +71,15 @@ def registrar_ingressos(evento_id: int, quantidade: int):
                 (quantidade, evento_id, quantidade),
             )
             
-            # Busca a linha para saber se o evento existe ou para retornar os dados atualizados
+        
             linha = conexao.execute(
                 "SELECT id, nome, capacidade, ingressos_vendidos FROM eventos WHERE id = ?",
                 (evento_id,),
             ).fetchone()
 
-        # Se a linha não existir, o evento não foi encontrado (404)
         if linha is None:
             raise EventoNaoEncontrado(evento_id)
             
-        # Se rowcount for 0, significa que a condição do WHERE falhou (409)
         if cursor.rowcount == 0:
             raise VagasInsuficientes(linha["capacidade"] - linha["ingressos_vendidos"])
             
@@ -107,7 +103,6 @@ def consultar_disponibilidade(evento_id: int):
 def listar_mais_vendidos(limite: int = 3):
     conexao = conectar()
     try:
-        # NOTA: Corrigido de ASC para DESC, pois "mais vendidos" deve ser do maior para o menor.
         linhas = conexao.execute(
             """SELECT id, nome, capacidade, ingressos_vendidos
                FROM eventos

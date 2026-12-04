@@ -1,10 +1,10 @@
 # Relatório técnico de manutenção
 
 **Estudante:**  
-**Data:** 25/11/2026
+**Data:** 04/12/2026
 
 ## Estado inicial e diagnóstico
-Descreva os problemas observados com as evidências que fundamentaram a investigação.
+
 
 ## Intervenções
 Explique as causas identificadas e as modificações realizadas.
