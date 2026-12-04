@@ -48,7 +48,7 @@ def criar_evento(nome: str, capacidade: int):
     finally:
         conexao.close()
 
-def registrar_ingressos(evento_id: int, quantidade: int):
+def registrar_ingressos(evento_id: int, quantidade: int):   
     conexao = conectar()
     try:
         conexao.execute(
