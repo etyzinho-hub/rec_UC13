@@ -1,5 +1,5 @@
 """API de eventos — projeto recebido para manutenção."""
-from fastapi import FastAPI, HTTPException, status
+from fastapi import FastAPI, HTTPException, Response, status
 from . import repositorio
 from .schemas import EventoEntrada, PedidoIngressos
 
@@ -39,6 +39,18 @@ def atualizar(evento_id: int, dados: EventoEntrada):
                    f"ingressos já vendidos",
         )
 
+@app.delete("/api/eventos/{evento_id}", status_code=status.HTTP_204_NO_CONTENT)
+def excluir(evento_id: int):
+    try:
+        repositorio.excluir_evento(evento_id)
+    except repositorio.EventoNaoEncontrado:
+        raise HTTPException(status_code=404, detail="Evento não encontrado")
+    except repositorio.EventoComVendas as erro:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Evento possui {erro.vendidos} ingressos vendidos e não pode ser excluído",
+        )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @app.post("/api/eventos/{evento_id}/ingressos", status_code=status.HTTP_201_CREATED)
 def comprar_ingressos(evento_id: int, pedido: PedidoIngressos):

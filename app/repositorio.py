@@ -31,6 +31,13 @@ class CapacidadeInsuficiente(Exception):
         super().__init__(f"Capacidade menor que os {vendidos} ingressos vendidos")
         self.vendidos = vendidos
 
+class EventoComVendas(Exception):
+    """Evento com ingressos vendidos não pode ser excluído."""
+
+    def __init__(self, vendidos: int):
+        super().__init__(f"Evento possui {vendidos} ingressos vendidos")
+        self.vendidos = vendidos    
+
 # --- CONEXÃO ---
 def conectar():
     conexao = sqlite3.connect(CAMINHO_BANCO)
@@ -169,5 +176,25 @@ def atualizar_evento(evento_id: int, nome: str, capacidade: int):
         if cursor.rowcount == 0:
             raise CapacidadeInsuficiente(linha["ingressos_vendidos"])
         return dict(linha)
+    finally:
+        conexao.close()
+
+def excluir_evento(evento_id: int):
+    conexao = conectar()
+    try:
+        with conexao:
+            cursor = conexao.execute(
+                "DELETE FROM eventos WHERE id = ? AND ingressos_vendidos = 0",
+                (evento_id,),
+            )
+            linha = conexao.execute(
+                "SELECT ingressos_vendidos FROM eventos WHERE id = ?",
+                (evento_id,),
+            ).fetchone()
+        if cursor.rowcount == 1:
+            return  # excluído
+        if linha is None:
+            raise EventoNaoEncontrado(evento_id)
+        raise EventoComVendas(linha["ingressos_vendidos"])
     finally:
         conexao.close()
